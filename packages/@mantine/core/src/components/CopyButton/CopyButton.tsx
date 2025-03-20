@@ -5,8 +5,8 @@ export interface CopyButtonProps {
   /** Children callback, provides current status and copy function as an argument */
   children: (payload: { copied: boolean; copy: () => void }) => React.ReactNode;
 
-  /** Value that will be copied to the clipboard when the button is clicked */
-  value: string;
+  /** Value or function that returns value to be copied to the clipboard when the button is clicked */
+  value: (() => Promise<string> | string) | Promise<string> | string;
 
   /** Copied status timeout in ms, `1000` by default */
   timeout?: number;
@@ -19,7 +19,8 @@ const defaultProps: Partial<CopyButtonProps> = {
 export function CopyButton(props: CopyButtonProps) {
   const { children, timeout, value, ...others } = useProps('CopyButton', defaultProps, props);
   const clipboard = useClipboard({ timeout });
-  const copy = () => clipboard.copy(value);
+  const copy = () =>
+    Promise.resolve(typeof value === 'function' ? value() : value).then(clipboard.copy);
   return <>{children({ copy, copied: clipboard.copied, ...others })}</>;
 }
 
